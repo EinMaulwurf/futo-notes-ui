@@ -250,7 +250,11 @@ test('mobile layout and multiple-tab protection', async ({ page, context }) => {
 test('imports Markdown without overwriting notes and supports dark mode', async ({
   page,
 }) => {
+  await page.emulateMedia({ colorScheme: 'dark' });
   await page.goto('/web/');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await page.emulateMedia({ colorScheme: 'light' });
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
   await unlock(page);
   await page
     .locator('input[type=file]')

@@ -6,6 +6,7 @@
     BlinkMacSystemFont,
     'Segoe UI',
     sans-serif;
+  color-scheme: light;
   color: #292e28;
   background: #f8f7f3;
   font-synthesis: none;
@@ -66,6 +67,7 @@ input::placeholder {
   display: none !important;
 }
 [data-theme='dark'] {
+  color-scheme: dark;
   --bg: #20241f;
   --paper: #252a24;
   --sidebar: #1b201b;

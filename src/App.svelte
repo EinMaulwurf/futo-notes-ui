@@ -29,8 +29,15 @@
     mobileEditor = $state(false);
   let dialog = $state(''),
     name = $state(''),
-    dark = $state(localStorage.getItem('theme') === 'dark'),
     menu = $state(false);
+  let themePreference = $state<'system' | 'light' | 'dark'>(
+    savedThemePreference() ?? 'system',
+  );
+  const themeQuery = window.matchMedia('(prefers-color-scheme: dark)');
+  let systemDark = $state(themeQuery.matches);
+  let dark = $derived(
+    themePreference === 'system' ? systemDark : themePreference === 'dark',
+  );
   let frame: HTMLIFrameElement | undefined = $state(),
     imageInput: HTMLInputElement | undefined = $state(),
     importInput: HTMLInputElement | undefined = $state();
@@ -183,11 +190,21 @@
       day: 'numeric',
     }).format(ms);
   }
+  function savedThemePreference(): 'light' | 'dark' | null {
+    const value = localStorage.getItem('theme-preference');
+    return value === 'light' || value === 'dark' ? value : null;
+  }
+  function toggleTheme() {
+    themePreference = dark ? 'light' : 'dark';
+    localStorage.setItem('theme-preference', themePreference);
+  }
   function theme() {
     document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-    localStorage.setItem('theme', dark ? 'dark' : 'light');
     api()?.setTheme(dark ? 'dark' : 'light');
   }
+  $effect(() => {
+    theme();
+  });
   function refreshEditor() {
     if (!unlocked || !frameReady || !api() || !selected) return;
     const images = vault.notes.filter((n) => !n.deleted && isImage(n.path));
@@ -556,9 +573,12 @@
     }
   }
   onMount(() => {
-    theme();
     void restoreBrowser();
     window.addEventListener('message', onMessage);
+    const systemThemeChanged = () => {
+      systemDark = themeQuery.matches;
+    };
+    themeQuery.addEventListener('change', systemThemeChanged);
     const activity = () => {
       lastActivity = Date.now();
     };
@@ -589,6 +609,7 @@
       window.removeEventListener('beforeunload', unload);
       window.removeEventListener('online', online);
       document.removeEventListener('visibilitychange', hidden);
+      themeQuery.removeEventListener('change', systemThemeChanged);
       releaseTab?.();
     };
   });
@@ -758,10 +779,7 @@
             class="icon-button"
             aria-label="Toggle dark mode"
             title="Toggle dark mode"
-            onclick={() => {
-              dark = !dark;
-              theme();
-            }}><Icon name="sun" size={17} /></button
+            onclick={toggleTheme}><Icon name="sun" size={17} /></button
           ><button
             class="icon-button"
             aria-label="Lock notes"
